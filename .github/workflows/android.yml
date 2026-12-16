@@ -3,8 +3,7 @@ name: Build Lilas Clima APK
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
@@ -12,43 +11,30 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v4
-
-      - name: Extrair projeto
-        run: |
-          mkdir -p project
-          unzip -o Lilas_Clima_Android_projeto.zip -d project
-          test -f project/LilasClima/settings.gradle.kts
-
       - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Preparar Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Instalar SDK 35
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          test -n "$SDKMANAGER"
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
       - name: Compilar APK
-        working-directory: project/LilasClima
         run: gradle assembleDebug
-
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: Lilas-Clima-APK
-          path: project/LilasClima/app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
